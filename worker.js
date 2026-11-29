@@ -3,6 +3,7 @@ import html from './index.html';
 const MAX_COMMENTS = 50;
 const MAX_LENGTH = 280;
 const RATE_LIMIT_MS = 10_000;
+const COMMENT_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -95,7 +96,23 @@ async function addComment(request, env) {
     createdAt: new Date(now).toISOString()
   };
 
-  await env.COMMENTS.put(`comment:${id}`, JSON.stringify(comment));
+  await env.COMMENTS.put(`comment:${id}`, JSON.stringify(comment), {
+    expirationTtl: COMMENT_TTL_SECONDS
+  });
+
+  await pruneComments(env);
 
   return json(comment, 201);
+}
+
+async function pruneComments(env) {
+  const { keys } = await env.COMMENTS.list({
+    prefix: 'comment:',
+    limit: 1000
+  });
+
+  if (keys.length <= MAX_COMMENTS) return;
+
+  const stale = keys.slice(0, keys.length - MAX_COMMENTS);
+  await Promise.all(stale.map((key) => env.COMMENTS.delete(key.name)));
 }
