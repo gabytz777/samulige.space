@@ -7,7 +7,7 @@ const COMMENT_TTL_SECONDS = 30 * 24 * 60 * 60;
 const CENSOR_ENDPOINT = 'https://www.purgomalum.com/service/json';
 const MAINTENANCE_DURATION_MS = 10 * 60 * 1000;
 const MAINTENANCE_START_KEY = 'maintenance:started';
-const CENSOR_MIGRATION_KEY = 'migration:censor-v1';
+const PURGE_MIGRATION_KEY = 'migration:purge-v1';
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -103,33 +103,27 @@ async function maintenanceCheck(env) {
     return null;
   }
 
-  await censorExistingComments(env);
+  await purgeExistingComments(env);
   return maintenancePage(until);
 }
 
-async function censorExistingComments(env) {
-  if (await env.COMMENTS.get(CENSOR_MIGRATION_KEY)) return;
+async function purgeExistingComments(env) {
+  if (await env.COMMENTS.get(PURGE_MIGRATION_KEY)) return;
 
-  const { keys } = await env.COMMENTS.list({
-    prefix: 'comment:',
-    limit: 1000
-  });
+  let cursor;
+  do {
+    const page = await env.COMMENTS.list({
+      prefix: 'comment:',
+      limit: 1000,
+      cursor
+    });
 
-  for (const key of keys) {
-    const comment = await env.COMMENTS.get(key.name, 'json');
-    if (!comment || typeof comment.text !== 'string') continue;
+    await Promise.all(page.keys.map((key) => env.COMMENTS.delete(key.name)));
 
-    const censored = await censorText(comment.text);
-    if (censored === comment.text) continue;
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
 
-    await env.COMMENTS.put(
-      key.name,
-      JSON.stringify({ ...comment, text: censored }),
-      { expirationTtl: COMMENT_TTL_SECONDS }
-    );
-  }
-
-  await env.COMMENTS.put(CENSOR_MIGRATION_KEY, '1', {
+  await env.COMMENTS.put(PURGE_MIGRATION_KEY, '1', {
     expirationTtl: 86400
   });
 }
