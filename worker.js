@@ -60,7 +60,6 @@ function maintenancePage(until) {
 </head>
 <body>
   <h1>brief maintenance</h1>
-  <p>ppl are posting illegal content lemme add a censor</p>
   <p>back around ${backAt}</p>
 </body>
 </html>`, {
