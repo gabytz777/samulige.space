@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>samulige's learning page</title>
+  <link rel="icon" id="favicon" href="https://unavatar.io/x/altulige">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
@@ -91,6 +92,28 @@
       { handle: 'altulige', img: document.getElementById('pfp-altulige') },
       { handle: 'qpoisoned', img: document.getElementById('pfp-qpoisoned') }
     ];
+    const favicon = document.getElementById('favicon');
+    let currentFaviconUrl = '';
+
+    async function setFavicon(url) {
+      if (!favicon || !url || url === currentFaviconUrl) return;
+      currentFaviconUrl = url;
+
+      try {
+        const image = new Image();
+        image.crossOrigin = 'anonymous';
+        image.src = url;
+        await image.decode();
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        canvas.getContext('2d').drawImage(image, 0, 0, 64, 64);
+        favicon.href = canvas.toDataURL('image/png');
+      } catch (_) {
+        favicon.href = url;
+      }
+    }
 
     async function refreshAvatars() {
       const cacheBuster = Date.now();
@@ -104,6 +127,7 @@
           const url = data.profile_image_url?.replace('_normal', '_400x400');
 
           if (url && img.src !== url) img.src = url;
+          if (handle === 'altulige' && url) setFavicon(url);
         } catch (_) {
           // Keep the unavatar.io fallback already set in the markup.
         }
