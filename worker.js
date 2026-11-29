@@ -4,6 +4,7 @@ const MAX_COMMENTS = 50;
 const MAX_LENGTH = 280;
 const RATE_LIMIT_MS = 10_000;
 const COMMENT_TTL_SECONDS = 30 * 24 * 60 * 60;
+const CENSOR_ENDPOINT = 'https://www.purgomalum.com/service/json';
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -53,6 +54,8 @@ async function listComments(env) {
     keys.map((key) => env.COMMENTS.get(key.name, 'json'))
   );
 
+  comments.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
   return json(comments.filter(Boolean));
 }
 
@@ -89,10 +92,17 @@ async function addComment(request, env) {
 
   await env.COMMENTS.put(rateKey, String(now), { expirationTtl: 60 });
 
+  let censoredText;
+  try {
+    censoredText = await censorText(text);
+  } catch (_) {
+    return json({ error: 'Could not censor comment right now' }, 503);
+  }
+
   const id = `${now}-${crypto.randomUUID().slice(0, 8)}`;
   const comment = {
     id,
-    text,
+    text: censoredText,
     createdAt: new Date(now).toISOString()
   };
 
@@ -115,4 +125,19 @@ async function pruneComments(env) {
 
   const stale = keys.slice(0, keys.length - MAX_COMMENTS);
   await Promise.all(stale.map((key) => env.COMMENTS.delete(key.name)));
+}
+
+async function censorText(text) {
+  const url = new URL(CENSOR_ENDPOINT);
+  url.searchParams.set('text', text);
+
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Censor request failed');
+
+  const data = await response.json();
+  if (typeof data.result !== 'string') {
+    throw new Error(data.error || 'Invalid censor response');
+  }
+
+  return data.result;
 }
