@@ -2,11 +2,5 @@ name = "samulige-space"
 main = "worker.js"
 compatibility_date = "2026-11-29"
 
-# Wrangler will create this KV namespace on first deploy and write the ID back here.
-# If you deploy from the dashboard instead, create a KV namespace manually and
-# bind it with the name COMMENTS.
-[[kv_namespaces]]
-binding = "COMMENTS"
-
 # Add your route here if this Worker is not on a workers.dev subdomain, e.g.:
 # route = "samulige.space/*"
