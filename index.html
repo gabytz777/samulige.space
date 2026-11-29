@@ -62,6 +62,13 @@
       height: 100%;
       object-fit: cover;
     }
+    .bottom-link {
+      margin-top: 4rem;
+      opacity: 0.5;
+      font-size: 0.9rem;
+      color: inherit;
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
@@ -74,6 +81,8 @@
 
   <div class="main-text">this is samulige's page for him learning html/css/js</div>
   <div class="hosted-by">hosted by <a href="https://x.com/qpoisoned" target="_blank" rel="noopener noreferrer">qpoisoned</a></div>
+
+  <a class="bottom-link" href="https://play.samulige.space">the place where samulige actaully does stuff is play.samulige.space</a>
 
   <script>
     const accounts = [
@@ -105,6 +114,44 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) refreshAvatars();
     });
+
+    const mainText = document.querySelector('.main-text');
+    const originalText = mainText.textContent;
+    const shuffleChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!<>-_[]{}—=+*^?#';
+    let shuffleInterval;
+
+    function shuffleText() {
+      clearInterval(shuffleInterval);
+
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        mainText.textContent = originalText;
+        return;
+      }
+
+      let frame = 0;
+      const totalFrames = 18;
+
+      shuffleInterval = setInterval(() => {
+        frame += 1;
+        const revealed = Math.floor(originalText.length * (frame / totalFrames));
+
+        mainText.textContent = [...originalText]
+          .map((char, index) => {
+            if (char === ' ' || index < revealed) return char;
+            return shuffleChars[Math.floor(Math.random() * shuffleChars.length)];
+          })
+          .join('');
+
+        if (frame >= totalFrames) {
+          clearInterval(shuffleInterval);
+          mainText.textContent = originalText;
+        }
+      }, 25);
+    }
+
+    mainText.setAttribute('aria-label', originalText);
+    mainText.addEventListener('mouseenter', shuffleText);
+    mainText.addEventListener('click', shuffleText);
   </script>
 </body>
 </html>
