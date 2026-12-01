@@ -65,12 +65,36 @@
     }
     .bottom-link {
       margin-top: 4rem;
-      opacity: 0.5;
       font-size: 0.9rem;
     }
-    .bottom-link a {
+    .bottom-link .rainbow {
       color: inherit;
+      opacity: 0.5;
+      text-decoration: none;
+    }
+    .bottom-link a.rainbow {
       text-decoration: underline;
+      text-decoration-color: #d4d4d4;
+    }
+    .bottom-link .rainbow:hover {
+      opacity: 1;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      background-image: linear-gradient(90deg, #ff4d4d, #ffb84d, #ffe94d, #4dff88, #4dd2ff, #8a4dff, #ff4dff, #ff4d4d);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: bottom-rainbow 2s linear infinite;
+    }
+    @keyframes bottom-rainbow {
+      to {
+        background-position: 200% center;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bottom-link .rainbow:hover {
+        animation: none;
+      }
     }
   </style>
 </head>
@@ -85,7 +109,7 @@
   <div class="main-text">this is samulige's page for him learning html/css/js</div>
   <div class="hosted-by">hosted by <a href="https://x.com/qpoisoned" target="_blank" rel="noopener noreferrer">qpoisoned</a></div>
 
-  <div class="bottom-link">the place where samulige actaully does stuff is <a href="https://play.samulige.space">play.samulige.space</a></div>
+  <div class="bottom-link"><span class="rainbow">the place where samulige actaully does stuff is</span> <a class="rainbow" href="https://play.samulige.space">play.samulige.space</a></div>
 
   <script>
     const accounts = [
